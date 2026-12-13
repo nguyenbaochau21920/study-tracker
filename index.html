@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study Tracker">
+<title>Study Tracker</title>
+<style id="css">
+:root{color-scheme:light dark;--bg:#f5f6fa;--card:#ffffff;--text:#1c2030;--muted:#6b7280;--line:#e4e6ec;--accent:#4f46e5;--accent-2:#eef0ff;--danger:#dc2626;--ok:#16a34a}
+@media (prefers-color-scheme: dark){:root{--bg:#0f1117;--card:#181b24;--text:#e8eaf0;--muted:#9aa1b2;--line:#2a2f3c;--accent:#818cf8;--accent-2:#252852;--danger:#f87171;--ok:#4ade80}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+h3{margin:0 0 6px;font-size:16px}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 6px;max-width:760px;margin:0 auto}
+.brand{font-weight:700;font-size:18px;display:flex;gap:8px;align-items:center}
+.tabs{display:flex;gap:2px;max-width:760px;margin:0 auto;padding:0 16px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:10px 8px;font:inherit;font-weight:600;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button.on{color:var(--accent);border-color:var(--accent)}
+main{max-width:760px;margin:0 auto;padding:14px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.stop{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px;padding:2px}
+.input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);width:100%;min-width:0}
+/* timer */
+.timer{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.t-sub{max-width:320px}
+.t-time{font-variant-numeric:tabular-nums;font-size:52px;font-weight:700;letter-spacing:1px;line-height:1.1}
+.timer.running .t-time{color:var(--accent)}
+.t-btn{min-width:190px;padding:12px 20px;font-size:16px}
+.t-since{font-size:13px;color:var(--muted);min-height:18px}
+.timer.compact{gap:8px}
+.timer.compact .t-time{font-size:34px}
+.timer.compact .t-sub{max-width:none}
+.timer.compact .t-btn{min-width:0;width:100%;padding:9px}
+.timer.compact .t-since{display:none}
+body.mini{background:var(--card);padding:12px}
+/* filters */
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:6px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:8px 4px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--accent-2);color:var(--accent)}
+.range{font-size:13px;color:var(--muted);margin:0 2px 12px}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:560px){.sum{grid-template-columns:1fr 1fr}}
+/* charts */
+.chart{width:100%;overflow:hidden}
+.chart svg{display:block}
+.grid{stroke:var(--line);stroke-width:1}
+.ax{fill:var(--muted);font-size:11px;font-family:inherit}
+.hit{fill:transparent;cursor:pointer}
+.hit:hover,.hit.sel{fill:var(--text);fill-opacity:.06}
+.info{font-size:13px;color:var(--muted);margin-top:8px;min-height:20px}
+.info b{color:var(--text)}
+.compare{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+#donut{flex:none;margin:0 auto}
+.dtot{fill:var(--text);font-size:18px;font-weight:700;font-family:inherit}
+.dlab{fill:var(--muted);font-size:11px;font-family:inherit}
+.cmp{flex:1;min-width:260px;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:8px 12px;align-items:center;font-size:14px}
+.cmp .h{font-size:12px;color:var(--muted);font-weight:600}
+.cmp .num{text-align:right;font-variant-numeric:tabular-nums}
+.cmp .nm{display:flex;gap:8px;align-items:center;min-width:0}
+.cmp .nm span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp .zero{opacity:.5}
+.hstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+@media (max-width:560px){.hstats{grid-template-columns:1fr 1fr}}
+.hstats .big{font-size:20px}
+.label{font-size:13px;color:var(--muted)}
+.big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.srow{margin-bottom:12px}
+.srow-top{display:flex;gap:8px;align-items:center;margin-bottom:5px}
+.sname{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stime{font-weight:700;font-variant-numeric:tabular-nums}
+.scount{font-size:13px;color:var(--muted);min-width:82px;text-align:right}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+.zero{opacity:.55}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+/* sessions */
+.day{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--muted);margin:16px 0 4px;text-transform:uppercase;letter-spacing:.3px}
+.day:first-child{margin-top:0}
+.sess{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.sess-main{flex:1;min-width:0}
+.sess-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sess-dur{font-weight:700;font-variant-numeric:tabular-nums}
+.icon{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:6px 8px;border-radius:8px;font-size:15px}
+.icon:hover:not(:disabled){background:var(--bg);color:var(--text)}
+.icon:disabled{opacity:.35;cursor:not-allowed}
+.empty{color:var(--muted);text-align:center;padding:20px 0;margin:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+/* subjects */
+.subj{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.subj:first-child{border-top:0}
+.subj input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;cursor:pointer;flex:none}
+.subj .n{font-size:13px;color:var(--muted);white-space:nowrap}
+/* backup */
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:600}
+details ol{padding-left:20px;margin:8px 0;font-size:14px}
+details li{margin-bottom:4px}
+.ok{color:var(--ok);font-weight:600}
+.status{font-size:13px;color:var(--muted);text-align:center;min-height:20px}
+code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:13px}
+a{color:var(--accent)}
+/* dialog */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);width:min(420px,92vw);padding:0}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:18px;display:flex;flex-direction:column;gap:12px}
+.dlg label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:8px}
+.err{color:var(--danger);font-size:13px;margin:0;min-height:0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span>⏱</span> Study Tracker</div>
+    <button class="btn ghost" id="floatBtn" title="Open a small timer window that stays on top of other apps">⧉ Float timer</button>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-tab="home" class="on">Home</button>
+    <button data-tab="sessions">Sessions</button>
+    <button data-tab="subjects">Subjects</button>
+    <button data-tab="backup">Backup</button>
+  </nav>
+  <main>
+    <section id="tab-home">
+      <div class="card">
+        <div id="mainTimer"></div>
+        <div style="text-align:center;margin-top:6px"><button class="link" id="discardBtn" hidden>Discard this session</button></div>
+      </div>
+      <div class="filters"></div>
+      <div class="card">
+        <div class="sum">
+          <div><div class="label">Total time</div><div class="big" id="sumTime">0m</div></div>
+          <div><div class="label">Sessions</div><div class="big" id="sumCount">0</div></div>
+          <div><div class="label">Study days</div><div class="big" id="sumDays">0</div></div>
+          <div><div class="label">Avg. session</div><div class="big" id="sumAvg">0m</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 id="chartTitle">Study time</h3>
+        <div id="barChart" class="chart"></div>
+        <div id="barInfo" class="info">Tap a bar to see details.</div>
+      </div>
+      <div class="card">
+        <h3>Compare subjects</h3>
+        <div class="compare"><div id="donut"></div><div id="cmpTable" class="cmp"></div></div>
+      </div>
+      <div class="card">
+        <div class="head"><h3 style="margin:0">How often you study</h3><select id="heatSub" class="input" style="width:auto;max-width:190px" aria-label="Subject for frequency"></select></div>
+        <div id="heat" class="chart"></div>
+        <div id="heatStats" class="hstats"></div>
+      </div>
+    </section>
+
+    <section id="tab-sessions" hidden>
+      <div class="filters"></div>
+      <div class="card">
+        <div class="head"><h3 style="margin:0">Sessions</h3><button class="btn primary" id="addSessBtn">+ Add missed session</button></div>
+        <div id="sessList"></div>
+      </div>
+    </section>
+
+    <section id="tab-subjects" hidden>
+      <div class="card">
+        <h3>Subjects</h3>
+        <p class="muted small">Change a name, then click outside the box to save. You can delete a subject only when it has no sessions.</p>
+        <div id="subjList"></div>
+        <form class="row" id="addSubjForm" style="margin-top:12px;flex-wrap:nowrap">
+          <input class="input" id="newSubj" placeholder="New subject name" maxlength="60">
+          <button class="btn primary" type="submit">Add</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="tab-backup" hidden>
+      <div class="card">
+        <h3>GitHub</h3>
+        <p class="muted small">Saves your subjects and sessions in a secret Gist in your GitHub account. Use the same token on your phone and computer to keep them in sync.</p>
+        <div id="ghBox"></div>
+      </div>
+      <div class="card">
+        <h3>Google Drive</h3>
+        <p class="muted small">Saves your data in a hidden app folder in your Google Drive.</p>
+        <div id="gdBox"></div>
+      </div>
+      <div class="card">
+        <h3>File</h3>
+        <p class="muted small">Download a copy, or load a copy you saved before. Loading adds the data to what you have now.</p>
+        <div class="row">
+          <button class="btn" id="expJson">Download backup (.json)</button>
+          <button class="btn" id="expCsv">Download sessions (.csv)</button>
+          <button class="btn" id="impBtn">Load backup…</button>
+          <input type="file" id="impFile" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="status" id="syncStatus"></div>
+    </section>
+  </main>
+</div>
+<div id="miniBox" hidden></div>
+
+<dialog id="dlg">
+  <form class="dlg" id="dlgForm">
+    <h3 id="dlgTitle">Add missed session</h3>
+    <label>Subject<select id="fSub"></select></label>
+    <label>Date<input class="input" type="date" id="fDate" required></label>
+    <div class="two">
+      <label>Start<input class="input" type="time" id="fStart" required></label>
+      <label>End<input class="input" type="time" id="fEnd" required></label>
+    </div>
+    <p class="muted small" style="margin:0">Times are Vietnam time (UTC+7). If End is earlier than Start, the session ends the next day.</p>
+    <p class="err" id="fErr"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" id="fCancel">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ---------- constants & helpers ---------- */
+const KEY='studyTracker.v1', ACT='studyTracker.active', CFG='studyTracker.cfg';
+const TZ='Asia/Ho_Chi_Minh', OFF=7*3600e3, DAY=86400e3;
+const FILE='study-tracker.json';
+const COLORS=['#ef4444','#3b82f6','#8b5cf6','#ec4899','#f59e0b','#10b981','#06b6d4','#84cc16','#f97316','#6366f1'];
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const now=()=>Date.now();
+const uid=()=>now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeParse=t=>{try{return JSON.parse(t)}catch(e){return null}};
+const fmtTimeF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const fmtDayF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const fmtShortF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,day:'numeric',month:'short'});
+const fmtTime=ts=>fmtTimeF.format(ts);
+function fmtDur(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),h=Math.floor(m/60);
+  if(h) return `${h}h ${pad(m%60)}m`; if(m) return `${m}m`; return ms?`${Math.floor(ms/1000)}s`:'0m';}
+function fmtClock(ms){const s=Math.max(0,Math.floor(ms/1000));return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}`;}
+function vnParts(ts){const d=new Date(ts+OFF);return {y:d.getUTCFullYear(),m:d.getUTCMonth(),d:d.getUTCDate(),wd:d.getUTCDay(),h:d.getUTCHours(),mi:d.getUTCMinutes()};}
+function dayStart(ts){return Math.floor((ts+OFF)/DAY)*DAY-OFF;}
+function toInputs(ts){const p=vnParts(ts);return {date:`${p.y}-${pad(p.m+1)}-${pad(p.d)}`,time:`${pad(p.h)}:${pad(p.mi)}`};}
+function fromInputs(date,time){const [y,m,d]=date.split('-').map(Number),[h,mi]=time.split(':').map(Number);return Date.UTC(y,m-1,d,h,mi)-OFF;}
+let toastT;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400);}
+
+/* ---------- data ---------- */
+function defaults(){
+  const names=['Chinese','English','AI & Automation Research','UIUX Design','Art skill'],t=now();
+  // fixed ids so default subjects match on every device
+  return {version:1,subjects:names.map((n,i)=>({id:'s'+(i+1),name:n,color:COLORS[i],updatedAt:0})),sessions:[],deleted:{},updatedAt:t};
+}
+function normalize(d){d.subjects=d.subjects||[];d.sessions=d.sessions||[];d.deleted=d.deleted||{};return d;}
+function load(){const d=safeParse(localStorage.getItem(KEY));return d&&Array.isArray(d.subjects)?normalize(d):defaults();}
+function persist(){data.updatedAt=now();try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){toast('Could not save on this device')}renderAll();}
+function commit(){persist();scheduleSync();}
+function loadCfg(){return Object.assign({lastSubject:null,gh:{},gd:{}},safeParse(localStorage.getItem(CFG))||{});}
+function saveCfg(){localStorage.setItem(CFG,JSON.stringify(cfg));}
+function readActive(){return safeParse(localStorage.getItem(ACT));}
+
+let data=load(), cfg=loadCfg(), active=readActive(), filter='today';
+const subj=id=>data.subjects.find(s=>s.id===id)||{id,name:'(deleted subject)',color:'#9ca3af'};
+
+function merge(a,b){
+  const del={...(a.deleted||{})};
+  for(const [k,v] of Object.entries(b.deleted||{})) del[k]=Math.max(del[k]||0,v);
+  const mergeList=(x,y)=>{const m=new Map();
+    for(const it of [...(x||[]),...(y||[])]){const o=m.get(it.id);if(!o||(it.updatedAt||0)>(o.updatedAt||0))m.set(it.id,it);}
+    return [...m.values()].filter(it=>!del[it.id]);};
+  return {version:1,subjects:mergeList(a.subjects,b.subjects),sessions:mergeList(a.sessions,b.sessions).sort((p,q)=>p.start-q.start),deleted:del,updatedAt:now()};
+}
+
+/* ---------- time ranges & stats (Vietnam time) ---------- */
+function range(f){const t=now();
+  if(f==='today'){const s=dayStart(t);return [s,s+DAY];}
+  if(f==='week'){const p=vnParts(t),s=dayStart(t)-((p.wd+6)%7)*DAY;return [s,s+7*DAY];} // week starts Monday
+  if(f==='month'){const p=vnParts(t);return [Date.UTC(p.y,p.m,1)-OFF,Date.UTC(p.y,p.m+1,1)-OFF];}
+  return [-Infinity,Infinity];}
+function rangeLabel(f){const [a,b]=range(f);
+  if(f==='today') return fmtDayF.format(a);
+  if(f==='week') return `Mon ${fmtShortF.format(a)} – Sun ${fmtShortF.format(b-1)}`;
+  if(f==='month'){const p=vnParts(a);return new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(Date.UTC(p.y,p.m,1));}
+  return 'All sessions';}
+const overlap=(s,a,b)=>Math.max(0,Math.min(s.end,b)-Math.max(s.start,a));
+function allSessions(){const l=data.sessions.slice();if(active)l.push({id:'live',subjectId:active.subjectId,start:active.start,end:now()});return l;}
+function stats(f){const [a,b]=range(f),per={},days=new Set();let total=0,count=0;
+  for(const s of allSessions()){const o=overlap(s,a,b);if(o<=0)continue;
+    const p=per[s.subjectId]||(per[s.subjectId]={ms:0,n:0,days:new Set()});p.ms+=o;p.n++;total+=o;count++;
+    for(let d=dayStart(Math.max(s.start,a));d<Math.min(s.end,b);d+=DAY){p.days.add(d);days.add(d);}}
+  return {per,total,count,days:days.size};}
+
+/* ---------- timer ---------- */
+const timerUIs=[];
+function makeTimerUI(root,compact){
+  root.innerHTML=`<div class="timer ${compact?'compact':''}"><select class="t-sub" aria-label="Subject"></select><div class="t-time">00:00:00</div><button class="btn primary t-btn">Start</button><div class="t-since"></div></div>`;
+  const ui={box:root.firstElementChild,sel:root.querySelector('.t-sub'),time:root.querySelector('.t-time'),btn:root.querySelector('.t-btn'),since:root.querySelector('.t-since'),sig:''};
+  ui.btn.onclick=()=>active?stopTimer():startTimer(ui.sel.value);
+  ui.sel.onchange=()=>{cfg.lastSubject=ui.sel.value;saveCfg();renderTimer();};
+  timerUIs.push(ui);return ui;}
+function startTimer(sid){
+  if(!sid||!data.subjects.some(s=>s.id===sid)) return toast('Please add a subject first');
+  active={subjectId:sid,start:now()};cfg.lastSubject=sid;saveCfg();
+  localStorage.setItem(ACT,JSON.stringify(active));renderTimer();renderHome();}
+function stopTimer(){
+  const a=readActive()||active; if(!a) return;
+  const end=now();
+  data.sessions.push({id:uid(),subjectId:a.subjectId,start:a.start,end,updatedAt:end});
+  active=null;localStorage.removeItem(ACT);commit();
+  toast(`Saved ${fmtDur(end-a.start)} of ${subj(a.subjectId).name}`);}
+function discardTimer(){if(active&&confirm('Discard this session? It will not be saved.')){active=null;localStorage.removeItem(ACT);renderAll();}}
+function renderTimer(){
+  const opts=data.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  const chosen=active?active.subjectId:(data.subjects.some(s=>s.id===cfg.lastSubject)?cfg.lastSubject:data.subjects[0]?.id);
+  for(const ui of timerUIs){
+    if(ui.sig!==opts){ui.sel.innerHTML=opts;ui.sig=opts;}
+    if(chosen) ui.sel.value=chosen;
+    ui.sel.disabled=!!active;
+    ui.btn.textContent=active?'Stop & Save':'Start';
+    ui.btn.classList.toggle('stop',!!active);ui.btn.classList.toggle('primary',!active);
+    ui.box.classList.toggle('running',!!active);
+    ui.since.textContent=active?`Started at ${fmtTime(active.start)}`:'';
+  }
+  $('#discardBtn').hidden=!active;
+  tick();}
+function tick(){
+  const ms=active?now()-active.start:0;
+  for(const ui of timerUIs) ui.time.textContent=fmtClock(ms);
+  document.title=active?`${fmtClock(ms)} · ${subj(active.subjectId).name}`:'Study Tracker';}
+let tickN=0;
+setInterval(()=>{if(!active)return;tick();if(++tickN%15===0)renderHome();},1000);
+
+/* floating window */
+let pipWin=null;
+async function openFloat(){
+  if(pipWin){pipWin.focus();return;}
+  if('documentPictureInPicture' in window){
+    try{
+      pipWin=await documentPictureInPicture.requestWindow({width:290,height:190});
+      const st=pipWin.document.createElement('style');st.textContent=$('#css').textContent;pipWin.document.head.appendChild(st);
+      pipWin.document.title='Study timer';pipWin.document.body.className='mini';
+      const ui=makeTimerUI(pipWin.document.body,true);renderTimer();
+      pipWin.addEventListener('pagehide',()=>{const i=timerUIs.indexOf(ui);if(i>=0)timerUIs.splice(i,1);pipWin=null;});
+      return;
+    }catch(e){pipWin=null;}
+  }
+  const url=location.href.split('#')[0].split('?')[0]+'?mini=1';
+  const w=window.open(url,'studyMini','width=300,height=230');
+  toast(w?'This browser cannot keep it on top. Use Chrome or Edge on a computer for that.':'Popup was blocked. Please allow popups.');
+}
+
+/* ---------- render ---------- */
+function renderFilters(){
+  const opts=[['today','Today'],['week','This week'],['month','This month'],['all','All time']];
+  $$('.filters').forEach(el=>{el.innerHTML=`<div class="seg">${opts.map(([v,l])=>`<button data-f="${v}" class="${v===filter?'on':''}">${l}</button>`).join('')}</div><div class="range">${esc(rangeLabel(filter))}</div>`;});}
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let lastBuckets=[],selBar=-1,heatSub='all';
+function renderHome(){
+  const st=stats(filter);
+  $('#sumTime').textContent=fmtDur(st.total);$('#sumCount').textContent=st.count;
+  $('#sumDays').textContent=st.days;$('#sumAvg').textContent=st.count?fmtDur(st.total/st.count):'–';
+  renderBars();renderCompare(st);renderHeat();}
+const chartW=el=>Math.max(260,el.clientWidth||$('main').clientWidth-34||600);
+const subjOrder=id=>{const i=data.subjects.findIndex(s=>s.id===id);return i<0?999:i;};
+
+/* bar chart: study time over the selected range */
+function buckets(f){
+  const [a,b]=range(f),out=[];
+  if(f==='today'){for(let h=0;h<24;h++)out.push({s:a+h*3600e3,e:a+(h+1)*3600e3,lab:h%3===0?pad(h):'',full:`${pad(h)}:00 – ${pad((h+1)%24)}:00`});return {title:'Study time by hour (today)',out};}
+  if(f==='week'){['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach((n,i)=>{const s=a+i*DAY;out.push({s,e:s+DAY,lab:n,full:fmtDayF.format(s)});});return {title:'Study time by day (this week)',out};}
+  if(f==='month'){for(let s=a,i=1;s<b;s+=DAY,i++)out.push({s,e:s+DAY,lab:(i===1||i%5===0)?String(i):'',full:fmtDayF.format(s)});return {title:'Study time by day (this month)',out};}
+  let first=now();for(const s of data.sessions)first=Math.min(first,s.start);
+  const p=vnParts(first),q=vnParts(now());
+  const months=Math.min(24,Math.max(6,(q.y-p.y)*12+(q.m-p.m)+1)),startIdx=q.y*12+q.m-months+1;
+  for(let k=0;k<months;k++){const idx=startIdx+k,y=Math.floor(idx/12),m=idx%12;
+    out.push({s:Date.UTC(y,m,1)-OFF,e:Date.UTC(y,m+1,1)-OFF,lab:(months<=12||k%3===0)?MONTHS[m]+(m===0||k===0?" '"+String(y).slice(2):''):'',full:`${MONTHS[m]} ${y}`});}
+  return {title:'Study time by month',out};}
+function niceScale(maxMs){const m=maxMs/60000;
+  for(const st of [5,10,15,20,30,60,120,180,240,360,480,720,1200,1800,2400,3600,6000,12000,24000]){if(Math.ceil(m/st)<=4)return {step:st*60000,top:Math.max(1,Math.ceil(m/st))*st*60000};}
+  return {step:Math.ceil(m/4)*60000,top:Math.ceil(m/4)*4*60000};}
+function fmtTick(ms){const m=Math.round(ms/60000);return m<60?`${m}m`:(m%60?`${(m/60).toFixed(1)}h`:`${m/60}h`);}
+function renderBars(){
+  const el=$('#barChart'),{title,out}=buckets(filter),list=allSessions();
+  $('#chartTitle').textContent=title;
+  for(const bk of out){bk.per={};bk.total=0;for(const s of list){const o=overlap(s,bk.s,bk.e);if(o>0){bk.per[s.subjectId]=(bk.per[s.subjectId]||0)+o;bk.total+=o;}}}
+  lastBuckets=out;if(selBar>=out.length)selBar=-1;
+  const max=Math.max(0,...out.map(x=>x.total)),{step,top}=niceScale(max||3600e3);
+  const W=chartW(el),H=220,L=38,R=6,T=10,B=24,cw=(W-L-R)/out.length,bw=Math.max(2,Math.min(34,cw*.7));
+  const y=v=>T+(H-T-B)*(1-v/top);
+  let svg='';
+  for(let v=0;v<=top+1;v+=step)svg+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmtTick(v)}</text>`;
+  out.forEach((bk,i)=>{const x=L+i*cw+(cw-bw)/2;let acc=0;
+    for(const id of Object.keys(bk.per).sort((p,q)=>subjOrder(p)-subjOrder(q))){const v=bk.per[id],y1=y(acc+v),h=Math.max(.5,y(acc)-y1);
+      svg+=`<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${subj(id).color}"/>`;acc+=v;}
+    svg+=`<rect class="hit${i===selBar?' sel':''}" data-bar="${i}" x="${(L+i*cw).toFixed(1)}" y="${T}" width="${cw.toFixed(1)}" height="${H-T-B}"><title>${esc(bk.full)}: ${fmtDur(bk.total)}</title></rect>`;
+    if(bk.lab)svg+=`<text class="ax" x="${(L+i*cw+cw/2).toFixed(1)}" y="${H-6}" text-anchor="middle">${esc(bk.lab)}</text>`;});
+  el.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${svg}</svg>`;
+  showBarInfo(max);}
+function showBarInfo(max){
+  const bk=lastBuckets[selBar];
+  if(!bk){$('#barInfo').innerHTML=max?'Tap a bar to see details.':'No study time in this range yet.';return;}
+  const parts=Object.keys(bk.per).sort((p,q)=>bk.per[q]-bk.per[p]).map(id=>`<span style="color:${subj(id).color}">●</span> ${esc(subj(id).name)} ${fmtDur(bk.per[id])}`);
+  $('#barInfo').innerHTML=`<b>${esc(bk.full)}: ${fmtDur(bk.total)}</b>${parts.length?' — '+parts.join(' · '):''}`;}
+
+/* donut + compare table */
+function renderCompare(st){
+  const rows=data.subjects.map(s=>({s,p:st.per[s.id]||{ms:0,n:0,days:new Set()}}));
+  for(const id of Object.keys(st.per))if(subjOrder(id)===999)rows.push({s:subj(id),p:st.per[id]});
+  rows.sort((a,b)=>b.p.ms-a.p.ms);
+  const S=150,c=S/2,Rr=56,C=2*Math.PI*Rr;let off=0,segs='';
+  if(st.total){for(const {s,p} of rows){if(!p.ms)continue;const len=p.ms/st.total*C;
+      segs+=`<circle r="${Rr}" cx="${c}" cy="${c}" fill="none" stroke="${s.color}" stroke-width="22" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 ${c} ${c})"><title>${esc(s.name)}: ${fmtDur(p.ms)} (${Math.round(p.ms/st.total*100)}%)</title></circle>`;off+=len;}}
+  else segs=`<circle r="${Rr}" cx="${c}" cy="${c}" fill="none" class="grid" stroke-width="22"/>`;
+  $('#donut').innerHTML=`<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" role="img" aria-label="Share of time by subject">${segs}<text class="dtot" x="${c}" y="${c+2}" text-anchor="middle">${fmtDur(st.total)}</text><text class="dlab" x="${c}" y="${c+18}" text-anchor="middle">total</text></svg>`;
+  if(!rows.length){$('#cmpTable').innerHTML='<p class="empty">No subjects yet. Add one in the Subjects tab.</p>';return;}
+  $('#cmpTable').innerHTML=`<div class="h">Subject</div><div class="h num">Time</div><div class="h num">Share</div><div class="h num">Sessions</div><div class="h num">Days</div>`+
+    rows.map(({s,p})=>{const z=p.ms?'':' zero';return `<div class="nm${z}" title="${p.n?'Average '+fmtDur(p.ms/p.n)+' per session':''}"><span class="dot" style="background:${s.color}"></span><span>${esc(s.name)}</span></div><div class="num${z}"><b>${fmtDur(p.ms)}</b></div><div class="num${z}">${st.total?Math.round(p.ms/st.total*100):0}%</div><div class="num${z}">${p.n}</div><div class="num${z}">${p.days.size}</div>`;}).join('');}
+
+/* frequency heatmap (Vietnam days, weeks start Monday) */
+function dayTotals(sid){const m=new Map();
+  for(const s of allSessions()){if(sid!=='all'&&s.subjectId!==sid)continue;
+    for(let d=dayStart(s.start);d<s.end;d+=DAY){const o=overlap(s,d,d+DAY);if(o>0)m.set(d,(m.get(d)||0)+o);}}
+  return m;}
+function renderHeat(){
+  const sel=$('#heatSub'),opts=`<option value="all">All subjects</option>`+data.subjects.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  if(sel.dataset.sig!==opts){sel.innerHTML=opts;sel.dataset.sig=opts;}
+  if(heatSub!=='all'&&!data.subjects.some(s=>s.id===heatSub))heatSub='all';
+  sel.value=heatSub;
+  const el=$('#heat'),m=dayTotals(heatSub),today=dayStart(now()),wd=(vnParts(now()).wd+6)%7;
+  const cell=13,gap=3,Lx=30,Ty=18,W=chartW(el),weeks=Math.max(8,Math.min(26,Math.floor((W-Lx)/(cell+gap))));
+  const start=today-wd*DAY-(weeks-1)*7*DAY,color=heatSub==='all'?'var(--accent)':subj(heatSub).color;
+  const lvl=ms=>!ms?0:ms<30*60e3?1:ms<60*60e3?2:ms<120*60e3?3:4,op=[0,.3,.55,.8,1];
+  let svg='',lastM=-1,studied=0,shown=0,sum=0;
+  for(let w=0;w<weeks;w++){
+    const colStart=start+w*7*DAY,mm=vnParts(colStart).m;
+    if(mm!==lastM&&w<weeks-1){svg+=`<text class="ax" x="${Lx+w*(cell+gap)}" y="11">${MONTHS[mm]}</text>`;lastM=mm;}
+    for(let d=0;d<7;d++){const ts=colStart+d*DAY;if(ts>today)continue;const v=m.get(ts)||0,l=lvl(v);shown++;if(v){studied++;sum+=v;}
+      svg+=`<rect x="${Lx+w*(cell+gap)}" y="${Ty+d*(cell+gap)}" width="${cell}" height="${cell}" rx="3" ${l?`fill="${color}" fill-opacity="${op[l]}"`:'class="grid" fill="var(--line)"'}><title>${esc(fmtDayF.format(ts))}: ${v?fmtDur(v):'no study'}</title></rect>`;}}
+  [['Mon',0],['Wed',2],['Fri',4]].forEach(([n,d])=>svg+=`<text class="ax" x="0" y="${Ty+d*(cell+gap)+10}">${n}</text>`);
+  const H=Ty+7*(cell+gap)+18,ly=H-8;let lx=Lx;
+  svg+=`<text class="ax" x="${lx}" y="${ly}">Less</text>`;lx+=30;
+  for(let l=0;l<5;l++){svg+=`<rect x="${lx}" y="${ly-10}" width="11" height="11" rx="2" ${l?`fill="${color}" fill-opacity="${op[l]}"`:'fill="var(--line)"'}/>`;lx+=14;}
+  svg+=`<text class="ax" x="${lx+3}" y="${ly}">More</text>`;
+  el.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Study days calendar">${svg}</svg>`;
+  // streaks
+  let cur=0,d=m.get(today)?today:today-DAY;while(m.get(d)){cur++;d-=DAY;}
+  let best=0,run=0,prev=null;for(const k of [...m.keys()].sort((a,b)=>a-b)){run=(prev!==null&&k-prev===DAY)?run+1:1;best=Math.max(best,run);prev=k;}
+  $('#heatStats').innerHTML=`<div><div class="label">Days studied</div><div class="big">${studied}<span class="muted small"> / ${shown}</span></div></div>
+    <div><div class="label">Current streak</div><div class="big">${cur} ${cur===1?'day':'days'}</div></div>
+    <div><div class="label">Best streak</div><div class="big">${best} ${best===1?'day':'days'}</div></div>
+    <div><div class="label">Avg. per study day</div><div class="big">${studied?fmtDur(sum/studied):'–'}</div></div>`;}
+$('#heatSub').addEventListener('change',e=>{heatSub=e.target.value;renderHeat();});
+let rsT;window.addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(renderHome,150);});
+function renderSessions(){
+  const [a,b]=range(filter);
+  const list=data.sessions.filter(s=>overlap(s,a,b)>0).sort((x,y)=>y.start-x.start);
+  if(!list.length){$('#sessList').innerHTML='<p class="empty">No sessions in this time range.</p>';return;}
+  const groups=new Map();
+  for(const s of list){const k=dayStart(s.start);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s);}
+  let html='';
+  for(const [k,arr] of groups){
+    const tot=arr.reduce((t,s)=>t+s.end-s.start,0);
+    html+=`<div class="day"><span>${esc(fmtDayF.format(k))}</span><span>${fmtDur(tot)}</span></div>`;
+    for(const s of arr){const sb=subj(s.subjectId),nd=dayStart(s.end-1)>dayStart(s.start);
+      html+=`<div class="sess"><span class="dot" style="background:${sb.color}"></span><div class="sess-main"><div class="sess-name">${esc(sb.name)}</div><div class="muted small">${fmtTime(s.start)} – ${fmtTime(s.end)}${nd?' (next day)':''}</div></div><div class="sess-dur">${fmtDur(s.end-s.start)}</div><button class="icon" data-edit="${s.id}" title="Edit">✎</button><button class="icon" data-del="${s.id}" title="Delete">🗑</button></div>`;}
+  }
+  $('#sessList').innerHTML=html;}
+function renderSubjects(){
+  const counts={};data.sessions.forEach(s=>counts[s.subjectId]=(counts[s.subjectId]||0)+1);
+  $('#subjList').innerHTML=data.subjects.map(s=>{const n=counts[s.id]||0;
+    return `<div class="subj"><input type="color" value="${s.color}" data-color="${s.id}" title="Color"><input class="input" value="${esc(s.name)}" data-name="${s.id}" maxlength="60"><span class="n">${n} ${n===1?'session':'sessions'}</span><button class="icon" data-sdel="${s.id}" ${n?'disabled title="This subject has sessions, so you cannot delete it"':'title="Delete subject"'}>🗑</button></div>`;}).join('')||'<p class="empty">No subjects yet.</p>';}
+function renderBackup(){
+  const gh=cfg.gh||{},gd=cfg.gd||{};
+  $('#ghBox').innerHTML=gh.token?
+    `<p><span class="ok">✓ Connected</span> <span class="muted small">${gh.gistId?`(Gist ${esc(gh.gistId.slice(0,7))}…)`:''} · syncs after every change</span></p>
+     <div class="row"><button class="btn primary" id="ghSync">Sync now</button><button class="btn ghost" id="ghOff">Disconnect</button></div>`:
+    `<div class="row" style="flex-wrap:nowrap"><input class="input" id="ghToken" type="password" placeholder="Paste your GitHub token" autocomplete="off"><button class="btn primary" id="ghOn">Connect</button></div>
+     <details><summary>How do I get a token?</summary><ol>
+       <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → New fine-grained token</a>.</li>
+       <li>Give it a name. Set an expiry date you like.</li>
+       <li>Under <b>Account permissions</b>, find <b>Gists</b> and choose <b>Read and write</b>.</li>
+       <li>Click <b>Generate token</b>, copy it, and paste it here.</li>
+       <li>On your phone, paste the same token. Your data will come in.</li></ol>
+       <p class="muted small">The token stays only in this browser. It is not put in the backup.</p></details>`;
+  const fileProto=location.protocol==='file:';
+  $('#gdBox').innerHTML=(gd.clientId?
+    (gToken&&gExp>now()?
+      `<p><span class="ok">✓ Connected</span> <span class="muted small">· syncs after every change (sign-in lasts about 1 hour)</span></p>
+       <div class="row"><button class="btn primary" id="gdSync">Sync now</button><button class="btn ghost" id="gdOff">Disconnect</button></div>`:
+      `<div class="row"><button class="btn primary" id="gdOn">${gd.connected?'Sign in & sync':'Connect Google Drive'}</button><button class="btn ghost" id="gdForget">Change Client ID</button></div>`):
+    `<div class="row" style="flex-wrap:nowrap"><input class="input" id="gdClient" placeholder="Paste your Google OAuth Client ID"><button class="btn primary" id="gdSave">Save</button></div>`)+
+    `${fileProto?'<p class="muted small" style="margin-top:8px">⚠ Google sign-in does not work when you open this page as a file. Put the page on a website first (for example GitHub Pages).</p>':''}
+     <details><summary>How do I set up Google Drive?</summary><ol>
+       <li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> and make a new project.</li>
+       <li>Go to <b>APIs &amp; Services → Library</b> and turn on <b>Google Drive API</b>.</li>
+       <li>Go to <b>OAuth consent screen</b>. Choose <b>External</b>, fill the form, and add your own Gmail as a <b>Test user</b>.</li>
+       <li>Go to <b>Credentials → Create credentials → OAuth client ID</b>. Type: <b>Web application</b>.</li>
+       <li>In <b>Authorized JavaScript origins</b>, add this page's address: <code>${esc(fileProto?'https://yourname.github.io':location.origin)}</code></li>
+       <li>Copy the <b>Client ID</b> and paste it here.</li></ol></details>`;}
+function renderAll(){renderFilters();renderTimer();renderHome();renderSessions();renderSubjects();}
+
+/* ---------- sync: GitHub Gist ---------- */
+let gToken=null,gExp=0,syncTimer=null,syncing=false,syncAgain=false;
+function setStatus(t){const el=$('#syncStatus');if(el)el.textContent=t;}
+function scheduleSync(){if(!(cfg.gh&&cfg.gh.token)&&!(gToken&&gExp>now()))return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncAll(),2500);}
+async function syncAll(manual){
+  if(syncing){syncAgain=true;return;}
+  syncing=true;setStatus('Syncing…');const errs=[];
+  if(cfg.gh&&cfg.gh.token){try{await ghSync();}catch(e){errs.push('GitHub: '+e.message);}}
+  if(gToken&&gExp>now()){try{await gdSync();}catch(e){errs.push('Google Drive: '+e.message);}}
+  else if(manual&&cfg.gd&&cfg.gd.connected){gToken=null;renderBackup();}
+  syncing=false;
+  setStatus(errs.length?'⚠ '+errs.join(' · '):`Last sync: ${fmtTime(now())}`);
+  if(manual&&!errs.length) toast('Synced');
+  if(syncAgain){syncAgain=false;syncAll();}
+}
+async function gh(path,opt={}){
+  const headers={'Accept':'application/vnd.github+json','Authorization':'Bearer '+cfg.gh.token,'X-GitHub-Api-Version':'2022-11-28'};
+  if(opt.body) headers['Content-Type']='application/json';
+  const r=await fetch('https://api.github.com'+path,{...opt,headers});
+  if(!r.ok){const e=new Error(r.status===401?'token is wrong or expired':r.status===403||r.status===404&&!path.startsWith('/gists/')?'token needs Gists read & write':'error '+r.status);e.status=r.status;throw e;}
+  return r.status===204?null:r.json();}
+async function ghFindGist(){
+  for(let page=1;page<=10;page++){const list=await gh(`/gists?per_page=100&page=${page}`);
+    const g=list.find(g=>g.files&&g.files[FILE]);if(g)return g.id;if(list.length<100)break;}
+  return null;}
+async function ghSync(){
+  let id=cfg.gh.gistId||await ghFindGist(),remote=null;
+  if(id){try{const g=await gh('/gists/'+id),f=g.files&&g.files[FILE];
+      if(f){let txt=f.content;if(f.truncated)txt=await (await fetch(f.raw_url)).text();remote=safeParse(txt);}}
+    catch(e){if(e.status===404)id=null;else throw e;}}
+  if(remote&&remote.subjects){data=merge(data,normalize(remote));persist();}
+  const files={[FILE]:{content:JSON.stringify(data,null,1)}};
+  if(id) await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files})});
+  else id=(await gh('/gists',{method:'POST',body:JSON.stringify({description:'Study Tracker backup',public:false,files})})).id;
+  if(cfg.gh.gistId!==id){cfg.gh.gistId=id;saveCfg();renderBackup();}
+}
+
+/* ---------- sync: Google Drive (appDataFolder) ---------- */
+function loadGsi(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error('could not load Google sign-in'));document.head.appendChild(s);});}
+async function gdConnect(){
+  if(location.protocol==='file:'){alert('Google sign-in needs the page to be on a website (http/https), not opened as a file.');return;}
+  try{await loadGsi();}catch(e){toast(e.message);return;}
+  const client=google.accounts.oauth2.initTokenClient({client_id:cfg.gd.clientId,scope:'https://www.googleapis.com/auth/drive.appdata',
+    callback:r=>{if(r.error){setStatus('Google: '+r.error);return;}
+      gToken=r.access_token;gExp=now()+((r.expires_in||3600)-60)*1000;cfg.gd.connected=true;saveCfg();renderBackup();syncAll(true);},
+    error_callback:e=>setStatus('Google: '+(e&&e.type||'sign-in closed'))});
+  client.requestAccessToken({prompt:cfg.gd.connected?'':'consent'});}
+async function gd(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+gToken,...(opt.headers||{})}});
+  if(!r.ok){if(r.status===401){gToken=null;renderBackup();}const e=new Error(r.status===401?'please sign in again':'error '+r.status);e.status=r.status;throw e;}
+  return r;}
+async function gdSync(){
+  let id=cfg.gd.fileId||null;
+  if(!id){const q=encodeURIComponent(`name='${FILE}'`);
+    const j=await (await gd(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id)`)).json();
+    id=j.files&&j.files[0]?j.files[0].id:null;}
+  if(id){try{const remote=safeParse(await (await gd(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).text());
+      if(remote&&remote.subjects){data=merge(data,normalize(remote));persist();}}
+    catch(e){if(e.status===404)id=null;else throw e;}}
+  const content=JSON.stringify(data);
+  if(id){await gd(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:content});}
+  else{const bd='st'+uid(),meta={name:FILE,parents:['appDataFolder'],mimeType:'application/json'};
+    const body=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${bd}--`;
+    id=(await (await gd('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body})).json()).id;}
+  cfg.gd.fileId=id;saveCfg();
+}
+
+/* ---------- session dialog ---------- */
+let editingId=null;
+function openSession(id){
+  editingId=id||null;const s=id?data.sessions.find(x=>x.id===id):null;
+  if(!data.subjects.length) return toast('Please add a subject first');
+  $('#dlgTitle').textContent=s?'Edit session':'Add missed session';
+  $('#fSub').innerHTML=data.subjects.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  const start=s?s.start:Math.floor((now()-3600e3)/60000)*60000, end=s?s.end:Math.floor(now()/60000)*60000;
+  $('#fSub').value=s?s.subjectId:(cfg.lastSubject&&data.subjects.some(x=>x.id===cfg.lastSubject)?cfg.lastSubject:data.subjects[0].id);
+  const a=toInputs(start),b=toInputs(end);
+  $('#fDate').value=a.date;$('#fStart').value=a.time;$('#fEnd').value=b.time;$('#fErr').textContent='';
+  $('#dlg').showModal();}
+$('#dlgForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const date=$('#fDate').value,st=$('#fStart').value,en=$('#fEnd').value;
+  if(!date||!st||!en){$('#fErr').textContent='Please fill in all fields.';return;}
+  const start=fromInputs(date,st);let end=fromInputs(date,en);
+  if(end<=start) end+=DAY;
+  if(end-start>16*3600e3){$('#fErr').textContent='A session cannot be longer than 16 hours.';return;}
+  if(start>now()){$('#fErr').textContent='The session cannot start in the future.';return;}
+  const rec={subjectId:$('#fSub').value,start,end,updatedAt:now()};
+  if(editingId){Object.assign(data.sessions.find(x=>x.id===editingId),rec);toast('Session updated');}
+  else{data.sessions.push({id:uid(),...rec});toast('Session added');}
+  $('#dlg').close();commit();});
+$('#fCancel').onclick=()=>$('#dlg').close();
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const bar=e.target.closest('[data-bar]');
+  if(bar){const i=+bar.dataset.bar;selBar=selBar===i?-1:i;$$('#barChart .hit').forEach(r=>r.classList.toggle('sel',+r.dataset.bar===selBar));showBarInfo(1);return;}
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.tab){$$('#tabs button').forEach(b=>b.classList.toggle('on',b===t));
+    ['home','sessions','subjects','backup'].forEach(k=>$('#tab-'+k).hidden=k!==t.dataset.tab);
+    if(t.dataset.tab==='backup')renderBackup();if(t.dataset.tab==='home')renderHome();return;}
+  if(t.dataset.f){filter=t.dataset.f;selBar=-1;renderFilters();renderHome();renderSessions();return;}
+  if(t.dataset.edit) return openSession(t.dataset.edit);
+  if(t.dataset.del){if(confirm('Delete this session?')){data.sessions=data.sessions.filter(s=>s.id!==t.dataset.del);data.deleted[t.dataset.del]=now();commit();toast('Session deleted');}return;}
+  if(t.dataset.sdel){const s=subj(t.dataset.sdel);if(confirm(`Delete the subject "${s.name}"?`)){data.subjects=data.subjects.filter(x=>x.id!==s.id);data.deleted[s.id]=now();commit();}return;}
+  switch(t.id){
+    case 'floatBtn':openFloat();break;
+    case 'discardBtn':discardTimer();break;
+    case 'addSessBtn':openSession();break;
+    case 'ghOn':{const v=$('#ghToken').value.trim();if(!v)return toast('Please paste a token');cfg.gh={token:v};saveCfg();renderBackup();syncAll(true);break;}
+    case 'ghSync':syncAll(true);break;
+    case 'ghOff':if(confirm('Disconnect GitHub on this device? Your Gist stays in GitHub.')){cfg.gh={};saveCfg();renderBackup();setStatus('');}break;
+    case 'gdSave':{const v=$('#gdClient').value.trim();if(!v)return toast('Please paste a Client ID');cfg.gd={clientId:v};saveCfg();renderBackup();break;}
+    case 'gdOn':gdConnect();break;
+    case 'gdSync':syncAll(true);break;
+    case 'gdOff':if(gToken&&window.google)google.accounts.oauth2.revoke(gToken,()=>{});gToken=null;cfg.gd.connected=false;saveCfg();renderBackup();break;
+    case 'gdForget':cfg.gd={};gToken=null;saveCfg();renderBackup();break;
+    case 'expJson':download(`study-tracker-${toInputs(now()).date}.json`,JSON.stringify(data,null,2),'application/json');break;
+    case 'expCsv':{const rows=[['subject','date','start','end','minutes']].concat(data.sessions.map(s=>{const a=toInputs(s.start),b=toInputs(s.end);return [subj(s.subjectId).name,a.date,a.time,b.time,Math.round((s.end-s.start)/60000)];}));
+      download(`study-sessions-${toInputs(now()).date}.csv`,'\ufeff'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n'),'text/csv');break;}
+    case 'impBtn':$('#impFile').click();break;
+  }
+});
+$('#impFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const d=safeParse(await f.text());
+  if(!d||!Array.isArray(d.subjects)||!Array.isArray(d.sessions))return toast('This is not a Study Tracker backup file');
+  data=merge(data,normalize(d));commit();toast(`Loaded ${d.sessions.length} sessions`);});
+$('#subjList').addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.name){const s=data.subjects.find(x=>x.id===el.dataset.name),v=el.value.trim();
+    if(!v){el.value=s.name;return toast('Name cannot be empty');}
+    if(v!==s.name){s.name=v;s.updatedAt=now();commit();toast('Subject renamed');}}
+  if(el.dataset.color){const s=data.subjects.find(x=>x.id===el.dataset.color);s.color=el.value;s.updatedAt=now();commit();}});
+$('#addSubjForm').addEventListener('submit',e=>{
+  e.preventDefault();const v=$('#newSubj').value.trim();if(!v)return;
+  if(data.subjects.some(s=>s.name.toLowerCase()===v.toLowerCase()))return toast('This subject already exists');
+  data.subjects.push({id:uid(),name:v,color:COLORS[data.subjects.length%COLORS.length],updatedAt:now()});
+  $('#newSubj').value='';commit();toast('Subject added');});
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+
+// keep tabs / mini window / other devices in sync
+window.addEventListener('storage',e=>{
+  if(e.key===KEY){data=load();renderAll();}
+  if(e.key===ACT){active=readActive();renderTimer();renderHome();}
+  if(e.key===CFG){cfg=loadCfg();}});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  active=readActive();renderAll();
+  if((cfg.gh&&cfg.gh.token)||(gToken&&gExp>now()))syncAll();});
+
+/* ---------- start ---------- */
+if(new URLSearchParams(location.search).get('mini')==='1'){
+  $('#app').hidden=true;$('#miniBox').hidden=false;document.body.className='mini';
+  makeTimerUI($('#miniBox'),true);
+}else{
+  makeTimerUI($('#mainTimer'),false);
+  if(!('documentPictureInPicture' in window)&&matchMedia('(pointer:coarse)').matches)$('#floatBtn').hidden=true;
+}
+renderAll();renderBackup();
+if(cfg.gh&&cfg.gh.token)setTimeout(()=>syncAll(),800);
+</script>
+</body>
