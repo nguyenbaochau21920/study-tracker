@@ -23,7 +23,37 @@ p{margin:0 0 10px}
 .tabs{display:flex;gap:2px;max-width:760px;margin:0 auto;padding:0 16px;overflow-x:auto;border-bottom:1px solid var(--line)}
 .tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:10px 8px;font:inherit;font-weight:600;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
 .tabs button.on{color:var(--accent);border-color:var(--accent)}
-main{max-width:760px;margin:0 auto;padding:14px 16px 48px}
+main{max-width:1120px;margin:0 auto;padding:16px 16px 48px}
+.top,.tabs{max-width:1120px}
+.tabs{justify-content:flex-start}
+.tabs button{flex:0 0 auto;padding:10px 18px}
+@media (max-width:560px){.tabs button{flex:1;padding:10px 8px}}
+main>section:not(.bento){max-width:760px;margin:0 auto}
+/* bento grid (Home) */
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
+.bento>.card{margin:0;border-radius:20px;min-width:0}
+.tile-label{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.2px}
+.bento>.t-timer{grid-column:span 2;grid-row:span 3;display:flex;flex-direction:column;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 14%,var(--card)),var(--card) 70%);border-color:color-mix(in srgb,var(--accent) 25%,var(--line))}
+.timer-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px 0}
+.t-timer .t-time{font-size:64px}
+.bento>.t-filter{grid-column:span 2;display:flex;flex-direction:column;justify-content:center;padding:12px}
+.t-filter .seg{background:var(--bg);border:0;margin-bottom:8px}
+.t-filter .range{margin:0 4px}
+.bento>.t-stat{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:118px;border-color:color-mix(in srgb,var(--tint) 30%,var(--line));background:linear-gradient(145deg,color-mix(in srgb,var(--tint) 16%,var(--card)),var(--card) 75%)}
+.t-stat .big{font-size:32px;line-height:1.1;color:var(--text)}
+.t-stat .tile-label::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tint);margin-right:7px;vertical-align:1px}
+.t-bars,.t-compare{grid-column:span 2}
+.t-heat{grid-column:span 4}
+@media (max-width:900px){
+  .bento{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .bento>.t-timer{grid-row:auto}
+  .t-heat{grid-column:span 2}
+}
+@media (max-width:560px){
+  .t-timer .t-time{font-size:48px}
+  .bento>.t-stat{min-height:96px}
+  .t-stat .big{font-size:24px}
+}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -141,30 +171,29 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <button data-tab="backup">Backup</button>
   </nav>
   <main>
-    <section id="tab-home">
-      <div class="card">
-        <div id="mainTimer"></div>
-        <div style="text-align:center;margin-top:6px"><button class="link" id="discardBtn" hidden>Discard this session</button></div>
-      </div>
-      <div class="filters"></div>
-      <div class="card">
-        <div class="sum">
-          <div><div class="label">Total time</div><div class="big" id="sumTime">0m</div></div>
-          <div><div class="label">Sessions</div><div class="big" id="sumCount">0</div></div>
-          <div><div class="label">Study days</div><div class="big" id="sumDays">0</div></div>
-          <div><div class="label">Avg. session</div><div class="big" id="sumAvg">0m</div></div>
+    <section id="tab-home" class="bento">
+      <div class="card tile t-timer">
+        <div class="tile-label">⏱ Timer</div>
+        <div class="timer-wrap">
+          <div id="mainTimer"></div>
+          <div style="text-align:center;margin-top:6px"><button class="link" id="discardBtn" hidden>Discard this session</button></div>
         </div>
       </div>
-      <div class="card">
+      <div class="card tile t-filter filters"></div>
+      <div class="card tile t-stat" style="--tint:#6366f1"><div class="tile-label">Total time</div><div class="big" id="sumTime">0m</div></div>
+      <div class="card tile t-stat" style="--tint:#10b981"><div class="tile-label">Sessions</div><div class="big" id="sumCount">0</div></div>
+      <div class="card tile t-stat" style="--tint:#f59e0b"><div class="tile-label">Study days</div><div class="big" id="sumDays">0</div></div>
+      <div class="card tile t-stat" style="--tint:#ec4899"><div class="tile-label">Avg. session</div><div class="big" id="sumAvg">0m</div></div>
+      <div class="card tile t-bars">
         <h3 id="chartTitle">Study time</h3>
         <div id="barChart" class="chart"></div>
         <div id="barInfo" class="info">Tap a bar to see details.</div>
       </div>
-      <div class="card">
+      <div class="card tile t-compare">
         <h3>Compare subjects</h3>
         <div class="compare"><div id="donut"></div><div id="cmpTable" class="cmp"></div></div>
       </div>
-      <div class="card">
+      <div class="card tile t-heat">
         <div class="head"><h3 style="margin:0">How often you study</h3><select id="heatSub" class="input" style="width:auto;max-width:190px" aria-label="Subject for frequency"></select></div>
         <div id="heat" class="chart"></div>
         <div id="heatStats" class="hstats"></div>
@@ -449,7 +478,7 @@ function renderHeat(){
   if(heatSub!=='all'&&!data.subjects.some(s=>s.id===heatSub))heatSub='all';
   sel.value=heatSub;
   const el=$('#heat'),m=dayTotals(heatSub),today=dayStart(now()),wd=(vnParts(now()).wd+6)%7;
-  const cell=13,gap=3,Lx=30,Ty=18,W=chartW(el),weeks=Math.max(8,Math.min(26,Math.floor((W-Lx)/(cell+gap))));
+  const gap=3,Lx=30,Ty=18,W=chartW(el),cell=Math.max(11,Math.min(18,Math.floor((W-Lx)/53)-gap)),weeks=Math.max(8,Math.min(53,Math.floor((W-Lx)/(cell+gap))));
   const start=today-wd*DAY-(weeks-1)*7*DAY,color=heatSub==='all'?'var(--accent)':subj(heatSub).color;
   const lvl=ms=>!ms?0:ms<30*60e3?1:ms<60*60e3?2:ms<120*60e3?3:4,op=[0,.3,.55,.8,1];
   let svg='',lastM=-1,studied=0,shown=0,sum=0;
@@ -458,7 +487,7 @@ function renderHeat(){
     if(mm!==lastM&&w<weeks-1){svg+=`<text class="ax" x="${Lx+w*(cell+gap)}" y="11">${MONTHS[mm]}</text>`;lastM=mm;}
     for(let d=0;d<7;d++){const ts=colStart+d*DAY;if(ts>today)continue;const v=m.get(ts)||0,l=lvl(v);shown++;if(v){studied++;sum+=v;}
       svg+=`<rect x="${Lx+w*(cell+gap)}" y="${Ty+d*(cell+gap)}" width="${cell}" height="${cell}" rx="3" ${l?`fill="${color}" fill-opacity="${op[l]}"`:'class="grid" fill="var(--line)"'}><title>${esc(fmtDayF.format(ts))}: ${v?fmtDur(v):'no study'}</title></rect>`;}}
-  [['Mon',0],['Wed',2],['Fri',4]].forEach(([n,d])=>svg+=`<text class="ax" x="0" y="${Ty+d*(cell+gap)+10}">${n}</text>`);
+  [['Mon',0],['Wed',2],['Fri',4]].forEach(([n,d])=>svg+=`<text class="ax" x="0" y="${Ty+d*(cell+gap)+cell-3}">${n}</text>`);
   const H=Ty+7*(cell+gap)+18,ly=H-8;let lx=Lx;
   svg+=`<text class="ax" x="${lx}" y="${ly}">Less</text>`;lx+=30;
   for(let l=0;l<5;l++){svg+=`<rect x="${lx}" y="${ly-10}" width="11" height="11" rx="2" ${l?`fill="${color}" fill-opacity="${op[l]}"`:'fill="var(--line)"'}/>`;lx+=14;}
