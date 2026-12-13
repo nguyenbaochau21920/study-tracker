@@ -118,6 +118,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .dlg{padding:18px;display:flex;flex-direction:column;gap:12px}
 .dlg label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hm{display:flex;align-items:center;gap:4px}
+.hm select{flex:1;font-variant-numeric:tabular-nums;text-align:center}
+.hm b{color:var(--text)}
 .dlg-actions{display:flex;justify-content:flex-end;gap:8px}
 .err{color:var(--danger);font-size:13px;margin:0;min-height:0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:90vw;text-align:center}
@@ -221,8 +224,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <label>Subject<select id="fSub"></select></label>
     <label>Date<input class="input" type="date" id="fDate" required></label>
     <div class="two">
-      <label>Start<input class="input" type="time" id="fStart" required></label>
-      <label>End<input class="input" type="time" id="fEnd" required></label>
+      <label>Start (24h)<span class="hm"><select id="fStartH" aria-label="Start hour"></select><b>:</b><select id="fStartM" aria-label="Start minute"></select></span></label>
+      <label>End (24h)<span class="hm"><select id="fEndH" aria-label="End hour"></select><b>:</b><select id="fEndM" aria-label="End minute"></select></span></label>
     </div>
     <p class="muted small" style="margin:0">Times are Vietnam time (UTC+7). If End is earlier than Start, the session ends the next day.</p>
     <p class="err" id="fErr"></p>
@@ -248,7 +251,7 @@ const uid=()=>now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeParse=t=>{try{return JSON.parse(t)}catch(e){return null}};
-const fmtTimeF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const fmtTimeF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const fmtDayF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const fmtShortF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,day:'numeric',month:'short'});
 const fmtTime=ts=>fmtTimeF.format(ts);
@@ -405,9 +408,12 @@ function renderBars(){
   const y=v=>T+(H-T-B)*(1-v/top);
   let svg='';
   for(let v=0;v<=top+1;v+=step)svg+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmtTick(v)}</text>`;
-  out.forEach((bk,i)=>{const x=L+i*cw+(cw-bw)/2;let acc=0;
+  out.forEach((bk,i)=>{const x=L+i*cw+(cw-bw)/2;let acc=0,stack='';
     for(const id of Object.keys(bk.per).sort((p,q)=>subjOrder(p)-subjOrder(q))){const v=bk.per[id],y1=y(acc+v),h=Math.max(.5,y(acc)-y1);
-      svg+=`<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${subj(id).color}"/>`;acc+=v;}
+      stack+=`<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${subj(id).color}"/>`;acc+=v;}
+    if(stack){const yt=y(acc),hh=Math.max(1,y(0)-yt),r=Math.min(bw/2,8,hh/2);
+      // clip the whole stack to one rounded column
+      svg+=`<clipPath id="bc${i}"><rect x="${x.toFixed(1)}" y="${yt.toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" rx="${r.toFixed(1)}"/></clipPath><g clip-path="url(#bc${i})">${stack}</g>`;}
     svg+=`<rect class="hit${i===selBar?' sel':''}" data-bar="${i}" x="${(L+i*cw).toFixed(1)}" y="${T}" width="${cw.toFixed(1)}" height="${H-T-B}"><title>${esc(bk.full)}: ${fmtDur(bk.total)}</title></rect>`;
     if(bk.lab)svg+=`<text class="ax" x="${(L+i*cw+cw/2).toFixed(1)}" y="${H-6}" text-anchor="middle">${esc(bk.lab)}</text>`;});
   el.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${svg}</svg>`;
@@ -585,6 +591,12 @@ async function gdSync(){
 
 /* ---------- session dialog ---------- */
 let editingId=null;
+/* 24-hour time pickers (hour 00–23, minute 00–59) */
+for(const p of ['fStart','fEnd']){
+  $('#'+p+'H').innerHTML=Array.from({length:24},(_,i)=>`<option>${pad(i)}</option>`).join('');
+  $('#'+p+'M').innerHTML=Array.from({length:60},(_,i)=>`<option>${pad(i)}</option>`).join('');}
+function setHM(p,t){const [h,m]=t.split(':');$('#'+p+'H').value=h;$('#'+p+'M').value=m;}
+function getHM(p){return `${$('#'+p+'H').value}:${$('#'+p+'M').value}`;}
 function openSession(id){
   editingId=id||null;const s=id?data.sessions.find(x=>x.id===id):null;
   if(!data.subjects.length) return toast('Please add a subject first');
@@ -593,11 +605,11 @@ function openSession(id){
   const start=s?s.start:Math.floor((now()-3600e3)/60000)*60000, end=s?s.end:Math.floor(now()/60000)*60000;
   $('#fSub').value=s?s.subjectId:(cfg.lastSubject&&data.subjects.some(x=>x.id===cfg.lastSubject)?cfg.lastSubject:data.subjects[0].id);
   const a=toInputs(start),b=toInputs(end);
-  $('#fDate').value=a.date;$('#fStart').value=a.time;$('#fEnd').value=b.time;$('#fErr').textContent='';
+  $('#fDate').value=a.date;setHM('fStart',a.time);setHM('fEnd',b.time);$('#fErr').textContent='';
   $('#dlg').showModal();}
 $('#dlgForm').addEventListener('submit',e=>{
   e.preventDefault();
-  const date=$('#fDate').value,st=$('#fStart').value,en=$('#fEnd').value;
+  const date=$('#fDate').value,st=getHM('fStart'),en=getHM('fEnd');
   if(!date||!st||!en){$('#fErr').textContent='Please fill in all fields.';return;}
   const start=fromInputs(date,st);let end=fromInputs(date,en);
   if(end<=start) end+=DAY;
